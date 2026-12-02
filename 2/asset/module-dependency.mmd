@@ -1,0 +1,61 @@
+%% Pi Agent monorepo 模块层级与直接依赖
+%% 箭头方向：使用方 --> 被依赖方（A --> B 表示 A 依赖 B）
+%% 版本：pi-hunnu-2026 @ 32bbaf65e2218fc3407880ab1221aae0f8be2cea
+%% 依据：各 packages/<name>/package.json 的 dependencies + src 中的 import 语句
+graph TD
+
+  subgraph L3["L3 应用层"]
+    CA["coding-agent<br/>@earendil-works/pi-coding-agent"]
+  end
+
+  subgraph L2["L2 模型与运行时层"]
+    AG["agent<br/>@earendil-works/pi-agent-core"]
+    AI["ai<br/>@earendil-works/pi-ai"]
+    DU["durable<br/>@earendil-works/pi-durable"]
+    EN["env<br/>@earendil-works/pi-env"]
+  end
+
+  subgraph L1["L1 框架与能力层"]
+    CH["chord<br/>@earendil-works/chord"]
+    TUI["tui<br/>@earendil-works/pi-tui"]
+    CM["codemode<br/>@earendil-works/pi-codemode"]
+    MCP["mcp<br/>@earendil-works/pi-mcp"]
+  end
+
+  subgraph L0["L0 基础契约层"]
+    SC["schema<br/>@earendil-works/pi-schema"]
+    TE["telemetry<br/>@earendil-works/pi-telemetry"]
+  end
+
+  CA --> AG
+  CA --> AI
+  CA --> TUI
+  CA --> MCP
+  CA --> CM
+
+  AG --> AI
+  AG --> SC
+
+  DU --> CH
+  DU --> AI
+  DU --> CM
+  DU --> SC
+  DU --> TE
+
+  EN --> DU
+  EN --> CH
+
+  AI --> SC
+  AI --> TE
+
+  CH --> SC
+  CH --> TE
+
+  classDef l0 fill:#e8f5e9,stroke:#2e7d32,color:#1b5e20
+  classDef l1 fill:#e3f2fd,stroke:#1565c0,color:#0d47a1
+  classDef l2 fill:#fff8e1,stroke:#ef6c00,color:#e65100
+  classDef l3 fill:#fce4ec,stroke:#ad1457,color:#880e4f
+  class SC,TE l0
+  class CH,TUI,CM,MCP l1
+  class AG,AI,DU,EN l2
+  class CA l3
