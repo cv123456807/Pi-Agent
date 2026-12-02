@@ -1,6 +1,7 @@
 # 实践课2：组织建仓与 Pi Agent 源码分析
 
-姓名拼音：`<待填>`　学号：`<待填>`　小组：`SAD-OpenStudy`
+姓名：欧健（Ou Jian）　学号：202430224088　小组：`SAD-OpenStudy`
+个人报告仓库：<https://github.com/cv123456807/Pi-Agent>
 小组仓库：<https://github.com/SAD-OpenStudy/pi-hunnu-2026>
 本人重点分析的模块：`ai`、`coding-agent`
 
