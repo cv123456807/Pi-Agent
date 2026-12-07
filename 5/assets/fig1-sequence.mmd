@@ -1,0 +1,32 @@
+sequenceDiagram
+  autonumber
+  participant U as 用户
+  participant UI as 交互与会话层<br/>interactive-mode.ts / agent-session.ts
+  participant A as Agent 执行层<br/>agent.ts / agent-loop.ts
+  participant M as 模型请求层<br/>pi-ai provider / deepseek
+  participant R as read 工具<br/>core/tools/read.ts
+
+  U->>UI: 输入提示词后回车<br/>defaultEditor.onSubmit（interactive-mode.ts:3326）
+  UI->>UI: pendingUserInputs.push → getUserInput()（3519 / 4431）
+  UI->>UI: await this.session.prompt(text)（1296）
+  UI->>UI: AgentSession.prompt → _preparePrompt → _startRun（agent-session.ts:2175 / 1956）
+  UI->>A: this.agent.prompt(messages)（agent-session.ts:1982）
+  A->>A: Agent.prompt → runPromptMessages（agent.ts:382 / 442）
+  A->>A: runAgentLoop → while(true) 第 1 回合（agent-loop.ts:188）
+
+  A->>M: 请求 1：system + 用户消息 + 工具清单<br/>streamAssistantResponse（agent-loop.ts:251 / 391）
+  M-->>A: 流式返回 toolCall read{"path":"handoff.txt"}<br/>message_start / message_update / message_end
+  Note over A: 一个回合结束（turn_end），不是一轮交互结束
+
+  A->>A: executeToolCalls → executeToolCallsSequential<br/>executePreparedToolCall（agent-loop.ts:279 / 542 / 826）
+  A->>R: tool.execute(args)
+  R->>R: resolveReadPathAsync，无 offset/limit → 走流式分支<br/>selectLinesFromStream(createReadStream)（read.ts:301 / 88）
+  R-->>A: ToolResult：handoff.txt 两行文本
+  A->>A: emitToolResultMessage 生成 toolResult 消息并加入上下文（951）
+
+  A->>A: while(true) 第 2 回合（turn_start）
+  A->>M: 请求 2：上下文里多了 toolResult<br/>streamAssistantResponse
+  M-->>A: 流式 text_delta / message_update
+  A-->>UI: 事件经 session.subscribe 进入 handleEvent（interactive-mode.ts:3526 / 3531）
+  UI->>UI: case "message_update"（3649）/ case "message_end"（3685）<br/>streamingComponent.updateContent
+  UI->>U: ui.requestRender 刷新屏幕 → 看到待办与启动命令

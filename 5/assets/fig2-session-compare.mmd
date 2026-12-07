@@ -1,0 +1,25 @@
+%% 图2 恢复旧会话与新建会话的对照
+%% 依据：packages/coding-agent 源码 + 本机实跑事件流（assets/events-B1.jsonl、events-B2.jsonl）
+%%{init: {"flowchart": {"wrappingWidth": 320, "htmlLabels": true}}}%%
+flowchart TD
+  START["<b>A 阶段结束</b><br/>handoff.txt 已读，答复里有 kite-482<br/>会话文件 01a24e90-3284…jsonl 已落盘"]
+
+  START --> C{"退出后怎么重新启动"}
+
+  C -->|"加 -c"| L0["cli/args.ts:111<br/>解析 --continue / -c"]
+  C -->|"/new 或直接新启动"| R0["新建会话文件<br/>01a24e90-b14c…jsonl"]
+
+  L0 --> L1["findMostRecentSession<br/>按 cwd 找最近一次的会话<br/>session-manager.ts:750"]
+  L1 --> L2["流式读 jsonl → parseSessionEntries<br/>session-manager.ts:817 / 355"]
+  L2 --> L3["还原历史消息<br/>this.agent.state.messages = projection.messages<br/>agent-session.ts:1006"]
+  L3 --> L4["同一个问题 → this.agent.prompt(messages)<br/>agent-session.ts:1956 / 1982"]
+  L4 --> L5["<b>请求体 6 条消息</b><br/>system + 用户问句 + toolCall + toolResult<br/>+ 上次答复 + 本次提问"]
+  L5 --> L6["<b>实测</b>：0 次工具调用<br/>答出 kite-482<br/>input 77 / cacheRead 3200"]
+
+  R0 --> R1["会话历史为空<br/>只有 system 提示"]
+  R1 --> R2["同一个问题 → this.agent.prompt(messages)"]
+  R2 --> R3["<b>请求体 2 条消息</b><br/>system + 本次提问"]
+  R3 --> R4["<b>实测</b>：0 次工具调用<br/>回答缺少启动命令<br/>input 144 / cacheRead 2944"]
+
+  L6 --> DONE["结论：-c 不是让模型“记得”，<br/>而是把磁盘上的历史消息重新拼进请求；<br/>/new 等于换一个空文件"]
+  R4 --> DONE
